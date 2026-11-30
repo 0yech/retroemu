@@ -1,0 +1,128 @@
+use crate::registers::{Registers, Reg8, Flag};
+use crate::bus::Bus;
+
+pub struct Cpu {
+    registers: Registers,
+}
+
+impl Cpu {
+    pub fn new() -> Self {
+        Self {
+            registers: Registers::new(),
+        }
+    }
+    pub fn fetch(&mut self, bus: &Bus) -> u8 {
+        let ret = bus.read(self.registers.get_pc());
+        self.registers.increment_pc();
+        ret
+    }
+    pub fn get_registers(&self) -> &Registers {
+        &self.registers
+    }
+    fn inc(&mut self, value: u8) -> u8 {
+        let hc = (value & 0b0000_1111) == 0b0000_1111;
+        let result = value.wrapping_add(1);
+        // handle Z (zero)
+        self.registers.set_flag(Flag::Z, result == 0);
+        // set N to false
+        self.registers.set_flag(Flag::N, false);
+        // handle half carry
+        self.registers.set_flag(Flag::H, hc);
+        result
+    }
+    fn inc_r8(&mut self, reg: Reg8) -> u8 {
+        let value = self.registers.get(reg);
+        let result = self.inc(value);
+        self.registers.set(reg, result);
+        4
+    }
+    fn dec(&mut self, value: u8) -> u8 {
+        let hc = (value & 0b0000_1111) == 0;
+        let result = value.wrapping_sub(1);
+        self.registers.set_flag(Flag::Z, result == 0);
+        self.registers.set_flag(Flag::N, true);
+        self.registers.set_flag(Flag::H, hc);
+        result
+    }
+    fn dec_r8(&mut self, reg: Reg8) -> u8 {
+        let value = self.registers.get(reg);
+        let result = self.dec(value);
+        self.registers.set(reg, result);
+        4
+    }
+    fn ld_r8_n8(&mut self, bus: &Bus, reg: Reg8) -> u8 {
+        let val = self.fetch(bus);
+        self.registers.set(reg, val);
+        8
+    }
+    pub fn step(&mut self, bus: &mut Bus) -> u8 {
+        let opcode = self.fetch(bus);
+
+        match opcode {
+            0x00 => 4,
+            0x04 => self.inc_r8(Reg8::B),
+            0x05 => self.dec_r8(Reg8::B),
+            0x06 => self.ld_r8_n8(bus, Reg8::B),
+            0x0C => self.inc_r8(Reg8::C),
+            0x0D => self.dec_r8(Reg8::C),
+            0x0E => self.ld_r8_n8(bus, Reg8::C),
+            0x14 => self.inc_r8(Reg8::D),
+            0x15 => self.dec_r8(Reg8::D),
+            0x16 => self.ld_r8_n8(bus, Reg8::D),
+            0x1C => self.inc_r8(Reg8::E),
+            0x1D => self.dec_r8(Reg8::E),
+            0x1E => self.ld_r8_n8(bus, Reg8::E),
+            0x24 => self.inc_r8(Reg8::H),
+            0x25 => self.dec_r8(Reg8::H),
+            0x26 => self.ld_r8_n8(bus, Reg8::H),
+            0x2C => self.inc_r8(Reg8::L),
+            0x2D => self.dec_r8(Reg8::L),
+            0x2E => self.ld_r8_n8(bus, Reg8::L),
+            0x3C => self.inc_r8(Reg8::A),
+            0x3D => self.dec_r8(Reg8::A),
+            0x3E => self.ld_r8_n8(bus, Reg8::A),
+            _ => panic!("not impl"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_inc() {
+        let mut cpu = Cpu::new();
+
+        assert_eq!(cpu.inc(0x0F), 0x10);
+    }
+
+    #[test]
+    fn test_ld_inc() {
+        let mut cpu = Cpu::new();
+        let mut bus = Bus::new();
+
+        bus.write(0x0000, 0x06); // LD B, n8
+        bus.write(0x0001, 0xFF); // value
+        bus.write(0x0002, 0x04); // INC B
+
+        assert_eq!(cpu.step(&mut bus), 8);
+        assert_eq!(cpu.step(&mut bus), 4);
+
+        let reg = cpu.get_registers();
+        assert_eq!(reg.get(Reg8::B), 0x00); // wrap, inc 0xFF becomes 0x00
+        assert_eq!(reg.get_flag(Flag::Z), true); // is z true ? (is 0 ?)
+
+        assert_eq!(reg.get_flag(Flag::N), false); // not a substract
+        assert_eq!(reg.get_flag(Flag::H), true); // has half carry
+        assert_eq!(reg.get_flag(Flag::C), false); // false for now
+        assert_eq!(reg.get_pc(), 0x0003); // 3
+    }
+
+    #[test]
+    fn test_dec() {
+        let mut cpu = Cpu::new();
+
+        assert_eq!(cpu.dec(0x10), 0x0F);
+    }
+}
