@@ -16,6 +16,12 @@ impl Cpu {
         self.registers.increment_pc();
         ret
     }
+    fn fetch16(&mut self, bus: &Bus) -> u16 {
+        let lsb = self.fetch(bus);
+        let msb = self.fetch(bus);
+        let value = ((msb as u16) << 8) | lsb as u16;
+        value
+    }
     pub fn get_registers(&self) -> &Registers {
         &self.registers
     }
@@ -36,6 +42,13 @@ impl Cpu {
         self.registers.set(reg, result);
         4
     }
+    fn inc_hl(&mut self, bus: &mut Bus) -> u8 {
+        let addr = self.registers.get16(Reg16::HL);
+        let value = bus.read(addr);
+        let value = self.inc(value);
+        bus.write(addr, value);
+        12
+    }
     fn dec(&mut self, value: u8) -> u8 {
         let hc = (value & 0b0000_1111) == 0;
         let result = value.wrapping_sub(1);
@@ -50,10 +63,22 @@ impl Cpu {
         self.registers.set(reg, result);
         4
     }
+    fn dec_hl(&mut self, bus: &mut Bus) -> u8 {
+        let addr = self.registers.get16(Reg16::HL);
+        let value = bus.read(addr);
+        let value = self.dec(value);
+        bus.write(addr, value);
+        12
+    }
     fn ld_r8_n8(&mut self, bus: &Bus, reg: Reg8) -> u8 {
-        let val = self.fetch(bus);
-        self.registers.set(reg, val);
+        let value = self.fetch(bus);
+        self.registers.set(reg, value);
         8
+    }
+    fn ld_r16_n16(&mut self, bus: &Bus, reg: Reg16) -> u8 {
+        let value = self.fetch16(bus);
+        self.registers.set16(reg, value);
+        12
     }
     fn ld_r8_r8(&mut self, dst: Reg8, src: Reg8) -> u8 {
         let value = self.registers.get(src);
@@ -71,29 +96,42 @@ impl Cpu {
         bus.write(addr, value);
         8
     }
+    fn ld_hl_n8(&mut self, bus: &mut Bus) -> u8 {
+        let addr = self.registers.get16(Reg16::HL);
+        let value = self.fetch(bus);
+        bus.write(addr, value);
+        12
+    }
     pub fn step(&mut self, bus: &mut Bus) -> u8 {
         let opcode = self.fetch(bus);
 
         match opcode {
             0x00 => 4,
+            0x01 => self.ld_r16_n16(bus, Reg16::BC), // LD BC, n16
             0x04 => self.inc_r8(Reg8::B),
             0x05 => self.dec_r8(Reg8::B),
             0x06 => self.ld_r8_n8(bus, Reg8::B),
             0x0C => self.inc_r8(Reg8::C),
             0x0D => self.dec_r8(Reg8::C),
             0x0E => self.ld_r8_n8(bus, Reg8::C),
+            0x11 => self.ld_r16_n16(bus, Reg16::DE), // LD DE, n16
             0x14 => self.inc_r8(Reg8::D),
             0x15 => self.dec_r8(Reg8::D),
             0x16 => self.ld_r8_n8(bus, Reg8::D),
             0x1C => self.inc_r8(Reg8::E),
             0x1D => self.dec_r8(Reg8::E),
             0x1E => self.ld_r8_n8(bus, Reg8::E),
+            0x21 => self.ld_r16_n16(bus, Reg16::HL), // LD HL, n16
             0x24 => self.inc_r8(Reg8::H),
             0x25 => self.dec_r8(Reg8::H),
             0x26 => self.ld_r8_n8(bus, Reg8::H),
             0x2C => self.inc_r8(Reg8::L),
             0x2D => self.dec_r8(Reg8::L),
             0x2E => self.ld_r8_n8(bus, Reg8::L),
+            0x31 => self.ld_r16_n16(bus, Reg16::SP), // LD SP, n16
+            0x34 => self.inc_hl(bus),
+            0x35 => self.dec_hl(bus),
+            0x36 => self.ld_hl_n8(bus),
             0x3C => self.inc_r8(Reg8::A),
             0x3D => self.dec_r8(Reg8::A),
             0x3E => self.ld_r8_n8(bus, Reg8::A),
@@ -215,5 +253,27 @@ mod tests {
         assert_eq!(reg.get(Reg8::B), 0xAB);
         assert_eq!(bus.read(0xC042), 0xAB);
         assert_eq!(reg.get_pc(), 8);
+    }
+
+    #[test]
+    fn test_ld_r16_n16() {
+        let mut cpu = Cpu::new();
+        let mut bus = Bus::new();
+
+        bus.write(0x0000, 0x21);
+        bus.write(0x0001, 0x42);
+        bus.write(0x0002, 0xC0);
+        bus.write(0x0003, 0x36);
+        bus.write(0x0004, 0xAB);
+
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+
+        let reg = cpu.get_registers();
+        dbg!(reg);
+
+        assert_eq!(reg.get16(Reg16::HL), 0xC042);
+        assert_eq!(bus.read(0xC042), 0xAB);
+        assert_eq!(reg.get_pc(), 5);
     }
 }

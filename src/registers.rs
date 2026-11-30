@@ -71,18 +71,6 @@ impl Registers {
             sp: 0,
         }
     }
-    pub fn get_bc(&self) -> u16 {
-        let mut value = self.b as u16;
-        value <<= 8;
-        value |= self.c as u16;
-        value
-    }
-    pub fn set_bc(&mut self, num: u16) {
-        let c = num as u8;
-        let b = (num >> 8) as u8;
-        self.b = b;
-        self.c = c;
-    }
     pub fn get_flag(&self, flag: Flag) -> bool {
         let mask = flag as u8;
         self.f & mask != 0
