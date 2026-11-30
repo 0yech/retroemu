@@ -1,4 +1,4 @@
-use crate::registers::{Registers, Reg8, Flag};
+use crate::registers::{Registers, Reg8, Reg16, Flag};
 use crate::bus::Bus;
 
 pub struct Cpu {
@@ -157,5 +157,16 @@ mod tests {
         assert_eq!(reg.get(Reg8::A), 0x42);
         assert_eq!(reg.get(Reg8::B), 0x42);
         assert_eq!(reg.get(Reg8::C), 0x42);
+    }
+
+    #[test]
+    fn test_set16() {
+        let mut reg = Registers::new();
+
+        reg.set16(Reg16::HL, 0x1234);
+        assert_eq!(reg.get16(Reg16::HL), 0x1234);
+
+        reg.set16(Reg16::AF, 0xFFFF);
+        assert_eq!(reg.get16(Reg16::AF), 0xFFF0);
     }
 }

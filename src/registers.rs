@@ -24,6 +24,16 @@ pub enum Reg8 {
 }
 
 #[derive(Clone, Copy)]
+pub enum Reg16 {
+    AF,
+    BC,
+    DE,
+    HL,
+    SP,
+    PC
+}
+
+#[derive(Clone, Copy)]
 pub enum Flag {
     Z = 0b1000_0000,
     N = 0b0100_0000,
@@ -83,6 +93,26 @@ impl Registers {
             self.f |= mask; 
         } else {
             self.f &= !mask;
+        }
+    }
+    pub fn get16(&self, reg: Reg16) -> u16 {
+        match reg {
+            Reg16::BC => ((self.b as u16) << 8) | self.c as u16,
+            Reg16::DE => ((self.d as u16) << 8) | self.e as u16,
+            Reg16::HL => ((self.h as u16) << 8) | self.l as u16,
+            Reg16::AF => ((self.a as u16) << 8) | self.f as u16,
+            Reg16::SP => self.sp,
+            Reg16::PC => self.pc,
+        }
+    }
+    pub fn set16(&mut self, reg: Reg16, value: u16) {
+        match reg {
+            Reg16::BC => { self.b = (value >> 8) as u8; self.c = value as u8 },
+            Reg16::DE => { self.d = (value >> 8) as u8; self.e = value as u8 },
+            Reg16::HL => { self.h = (value >> 8) as u8; self.l = value as u8 },
+            Reg16::AF => { self.a = (value >> 8) as u8; self.f = (value as u8) & 0b1111_0000 },
+            Reg16::SP => self.sp = value,
+            Reg16::PC => self.pc = value,
         }
     }
     pub fn get(&self, reg: Reg8) -> u8 {
