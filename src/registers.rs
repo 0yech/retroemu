@@ -31,6 +31,21 @@ pub enum Flag {
     C = 0b0001_0000,
 }
 
+impl Reg8 {
+    pub fn from_id(id: u8) -> Self {
+        match id {
+            0 => Self::B,
+            1 => Self::C,
+            2 => Self::D,
+            3 => Self::E,
+            4 => Self::H,
+            5 => Self::L,
+            7 => Self::A,
+            _ => panic!("invalid register id: {}", id),
+        }
+    }
+}
+
 impl Registers {
     pub fn new() -> Self {
         Self {

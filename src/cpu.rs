@@ -55,6 +55,11 @@ impl Cpu {
         self.registers.set(reg, val);
         8
     }
+    fn ld_r8_r8(&mut self, dst: Reg8, src: Reg8) -> u8 {
+        let value = self.registers.get(src);
+        self.registers.set(dst, value);
+        4
+    }
     pub fn step(&mut self, bus: &mut Bus) -> u8 {
         let opcode = self.fetch(bus);
 
@@ -81,6 +86,14 @@ impl Cpu {
             0x3C => self.inc_r8(Reg8::A),
             0x3D => self.dec_r8(Reg8::A),
             0x3E => self.ld_r8_n8(bus, Reg8::A),
+            0x40..=0x7F => {
+                let src = opcode & 0b0000_0111;
+                let dst = (opcode >> 3) & 0b0000_0111;
+
+                let src = Reg8::from_id(src);
+                let dst = Reg8::from_id(dst);
+                self.ld_r8_r8(dst, src)
+            },
             _ => panic!("not impl"),
         }
     }
@@ -124,5 +137,25 @@ mod tests {
         let mut cpu = Cpu::new();
 
         assert_eq!(cpu.dec(0x10), 0x0F);
+    }
+
+    #[test]
+    fn test_ld_r8() {
+        let mut cpu = Cpu::new();
+        let mut bus = Bus::new();
+        
+        bus.write(0x0000, 0x06);
+        bus.write(0x0001, 0x42);
+        bus.write(0x0002, 0x78);
+        bus.write(0x0003, 0x4F);
+
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+        let reg = cpu.get_registers();
+
+        assert_eq!(reg.get(Reg8::A), 0x42);
+        assert_eq!(reg.get(Reg8::B), 0x42);
+        assert_eq!(reg.get(Reg8::C), 0x42);
     }
 }
