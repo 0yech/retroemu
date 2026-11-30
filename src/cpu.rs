@@ -60,6 +60,17 @@ impl Cpu {
         self.registers.set(dst, value);
         4
     }
+    fn ld_r8_hl(&mut self, bus: &Bus, dst: Reg8) -> u8 {
+        let value = bus.read(self.registers.get16(Reg16::HL));
+        self.registers.set(dst, value);
+        8
+    }
+    fn ld_hl_r8(&mut self, bus: &mut Bus, src: Reg8) -> u8 {
+        let addr = self.registers.get16(Reg16::HL);
+        let value = self.registers.get(src);
+        bus.write(addr, value);
+        8
+    }
     pub fn step(&mut self, bus: &mut Bus) -> u8 {
         let opcode = self.fetch(bus);
 
@@ -89,10 +100,17 @@ impl Cpu {
             0x40..=0x7F => {
                 let src = opcode & 0b0000_0111;
                 let dst = (opcode >> 3) & 0b0000_0111;
-
-                let src = Reg8::from_id(src);
-                let dst = Reg8::from_id(dst);
-                self.ld_r8_r8(dst, src)
+                if src == 6 && dst == 6{
+                    panic!("not impl")
+                } else if src == 6 {
+                    self.ld_r8_hl(bus, Reg8::from_id(dst))
+                } else if dst == 6 {
+                    self.ld_hl_r8(bus, Reg8::from_id(src))
+                } else {
+                    let src = Reg8::from_id(src);
+                    let dst = Reg8::from_id(dst);
+                    self.ld_r8_r8(dst, src)
+                }
             },
             _ => panic!("not impl"),
         }
@@ -168,5 +186,34 @@ mod tests {
 
         reg.set16(Reg16::AF, 0xFFFF);
         assert_eq!(reg.get16(Reg16::AF), 0xFFF0);
+    }
+
+    #[test]
+    fn test_ld_hl() {
+        let mut cpu = Cpu::new();
+        let mut bus = Bus::new();
+
+        bus.write(0x0000, 0x26);
+        bus.write(0x0001, 0xC0);
+        bus.write(0x0002, 0x2E);
+        bus.write(0x0003, 0x42);
+        bus.write(0x0004, 0x3E);
+        bus.write(0x0005, 0xAb);
+        bus.write(0x0006, 0x77);
+        bus.write(0x0007, 0x46);
+
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+        cpu.step(&mut bus);
+
+        let reg = cpu.get_registers();
+        dbg!(reg);
+
+        assert_eq!(reg.get16(Reg16::HL), 0xC042);
+        assert_eq!(reg.get(Reg8::B), 0xAB);
+        assert_eq!(bus.read(0xC042), 0xAB);
+        assert_eq!(reg.get_pc(), 8);
     }
 }
