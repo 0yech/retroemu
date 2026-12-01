@@ -1,0 +1,119 @@
+use super::*;
+
+#[test]
+fn test_inc() {
+    let mut cpu = Cpu::new();
+
+    assert_eq!(cpu.inc(0x0F), 0x10);
+}
+
+#[test]
+fn test_ld_inc() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x06); // LD B, n8
+    bus.write(0x0001, 0xFF); // value
+    bus.write(0x0002, 0x04); // INC B
+
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 4);
+
+    let reg = cpu.get_registers();
+    assert_eq!(reg.get(Reg8::B), 0x00); // wrap, inc 0xFF becomes 0x00
+    assert_eq!(reg.get_flag(Flag::Z), true); // is z true ? (is 0 ?)
+
+    assert_eq!(reg.get_flag(Flag::N), false); // not a substract
+    assert_eq!(reg.get_flag(Flag::H), true); // has half carry
+    assert_eq!(reg.get_flag(Flag::C), false); // false for now
+    assert_eq!(reg.get_pc(), 0x0003); // 3
+}
+
+#[test]
+fn test_dec() {
+    let mut cpu = Cpu::new();
+
+    assert_eq!(cpu.dec(0x10), 0x0F);
+}
+
+#[test]
+fn test_ld_r8() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x06);
+    bus.write(0x0001, 0x42);
+    bus.write(0x0002, 0x78);
+    bus.write(0x0003, 0x4F);
+
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get(Reg8::A), 0x42);
+    assert_eq!(reg.get(Reg8::B), 0x42);
+    assert_eq!(reg.get(Reg8::C), 0x42);
+}
+
+#[test]
+fn test_set16() {
+    let mut reg = Registers::new();
+
+    reg.set16(Reg16::HL, 0x1234);
+    assert_eq!(reg.get16(Reg16::HL), 0x1234);
+
+    reg.set16(Reg16::AF, 0xFFFF);
+    assert_eq!(reg.get16(Reg16::AF), 0xFFF0);
+}
+
+#[test]
+fn test_ld_hl() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x26);
+    bus.write(0x0001, 0xC0);
+    bus.write(0x0002, 0x2E);
+    bus.write(0x0003, 0x42);
+    bus.write(0x0004, 0x3E);
+    bus.write(0x0005, 0xAb);
+    bus.write(0x0006, 0x77);
+    bus.write(0x0007, 0x46);
+
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+
+    let reg = cpu.get_registers();
+    dbg!(reg);
+
+    assert_eq!(reg.get16(Reg16::HL), 0xC042);
+    assert_eq!(reg.get(Reg8::B), 0xAB);
+    assert_eq!(bus.read(0xC042), 0xAB);
+    assert_eq!(reg.get_pc(), 8);
+}
+
+#[test]
+fn test_ld_r16_n16() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x21);
+    bus.write(0x0001, 0x42);
+    bus.write(0x0002, 0xC0);
+    bus.write(0x0003, 0x36);
+    bus.write(0x0004, 0xAB);
+
+    cpu.step(&mut bus);
+    cpu.step(&mut bus);
+
+    let reg = cpu.get_registers();
+    dbg!(reg);
+
+    assert_eq!(reg.get16(Reg16::HL), 0xC042);
+    assert_eq!(bus.read(0xC042), 0xAB);
+    assert_eq!(reg.get_pc(), 5);
+}

@@ -30,7 +30,7 @@ pub enum Reg16 {
     DE,
     HL,
     SP,
-    PC
+    PC,
 }
 
 #[derive(Clone, Copy)]
@@ -78,7 +78,7 @@ impl Registers {
     pub fn set_flag(&mut self, flag: Flag, enabled: bool) {
         let mask = flag as u8;
         if enabled {
-            self.f |= mask; 
+            self.f |= mask;
         } else {
             self.f &= !mask;
         }
@@ -95,10 +95,22 @@ impl Registers {
     }
     pub fn set16(&mut self, reg: Reg16, value: u16) {
         match reg {
-            Reg16::BC => { self.b = (value >> 8) as u8; self.c = value as u8 },
-            Reg16::DE => { self.d = (value >> 8) as u8; self.e = value as u8 },
-            Reg16::HL => { self.h = (value >> 8) as u8; self.l = value as u8 },
-            Reg16::AF => { self.a = (value >> 8) as u8; self.f = (value as u8) & 0b1111_0000 },
+            Reg16::BC => {
+                self.b = (value >> 8) as u8;
+                self.c = value as u8
+            }
+            Reg16::DE => {
+                self.d = (value >> 8) as u8;
+                self.e = value as u8
+            }
+            Reg16::HL => {
+                self.h = (value >> 8) as u8;
+                self.l = value as u8
+            }
+            Reg16::AF => {
+                self.a = (value >> 8) as u8;
+                self.f = (value as u8) & 0b1111_0000
+            }
             Reg16::SP => self.sp = value,
             Reg16::PC => self.pc = value,
         }

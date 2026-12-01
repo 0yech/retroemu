@@ -1,6 +1,6 @@
-mod registers;
 mod bus;
 mod cpu;
+mod registers;
 
 use bus::Bus;
 use cpu::Cpu;

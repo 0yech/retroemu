@@ -1,0 +1,84 @@
+mod alu;
+mod load;
+#[cfg(test)]
+mod tests;
+
+use crate::bus::Bus;
+use crate::registers::{Flag, Reg8, Reg16, Registers};
+
+pub struct Cpu {
+    registers: Registers,
+}
+
+impl Cpu {
+    pub fn new() -> Self {
+        Self {
+            registers: Registers::new(),
+        }
+    }
+    pub fn fetch(&mut self, bus: &Bus) -> u8 {
+        let ret = bus.read(self.registers.get_pc());
+        self.registers.increment_pc();
+        ret
+    }
+    fn fetch16(&mut self, bus: &Bus) -> u16 {
+        let lsb = self.fetch(bus);
+        let msb = self.fetch(bus);
+        let value = ((msb as u16) << 8) | lsb as u16;
+        value
+    }
+    pub fn get_registers(&self) -> &Registers {
+        &self.registers
+    }
+    pub fn step(&mut self, bus: &mut Bus) -> u8 {
+        let opcode = self.fetch(bus);
+
+        match opcode {
+            0x00 => 4,
+            0x01 => self.ld_r16_n16(bus, Reg16::BC), // LD BC, n16
+            0x04 => self.inc_r8(Reg8::B),
+            0x05 => self.dec_r8(Reg8::B),
+            0x06 => self.ld_r8_n8(bus, Reg8::B),
+            0x0C => self.inc_r8(Reg8::C),
+            0x0D => self.dec_r8(Reg8::C),
+            0x0E => self.ld_r8_n8(bus, Reg8::C),
+            0x11 => self.ld_r16_n16(bus, Reg16::DE), // LD DE, n16
+            0x14 => self.inc_r8(Reg8::D),
+            0x15 => self.dec_r8(Reg8::D),
+            0x16 => self.ld_r8_n8(bus, Reg8::D),
+            0x1C => self.inc_r8(Reg8::E),
+            0x1D => self.dec_r8(Reg8::E),
+            0x1E => self.ld_r8_n8(bus, Reg8::E),
+            0x21 => self.ld_r16_n16(bus, Reg16::HL), // LD HL, n16
+            0x24 => self.inc_r8(Reg8::H),
+            0x25 => self.dec_r8(Reg8::H),
+            0x26 => self.ld_r8_n8(bus, Reg8::H),
+            0x2C => self.inc_r8(Reg8::L),
+            0x2D => self.dec_r8(Reg8::L),
+            0x2E => self.ld_r8_n8(bus, Reg8::L),
+            0x31 => self.ld_r16_n16(bus, Reg16::SP), // LD SP, n16
+            0x34 => self.inc_hl(bus),
+            0x35 => self.dec_hl(bus),
+            0x36 => self.ld_hl_n8(bus),
+            0x3C => self.inc_r8(Reg8::A),
+            0x3D => self.dec_r8(Reg8::A),
+            0x3E => self.ld_r8_n8(bus, Reg8::A),
+            0x40..=0x7F => {
+                let src = opcode & 0b0000_0111;
+                let dst = (opcode >> 3) & 0b0000_0111;
+                if src == 6 && dst == 6 {
+                    panic!("not impl")
+                } else if src == 6 {
+                    self.ld_r8_hl(bus, Reg8::from_id(dst))
+                } else if dst == 6 {
+                    self.ld_hl_r8(bus, Reg8::from_id(src))
+                } else {
+                    let src = Reg8::from_id(src);
+                    let dst = Reg8::from_id(dst);
+                    self.ld_r8_r8(dst, src)
+                }
+            }
+            _ => panic!("not impl"),
+        }
+    }
+}
