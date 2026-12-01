@@ -36,38 +36,47 @@ impl Cpu {
         match opcode {
             0x00 => 4,
             0x01 => self.ld_r16_n16(bus, Reg16::BC), // LD BC, n16
+            0x03 => self.inc_r16(Reg16::BC),
             0x04 => self.inc_r8(Reg8::B),
             0x05 => self.dec_r8(Reg8::B),
             0x06 => self.ld_r8_n8(bus, Reg8::B),
+            0x0B => self.dec_r16(Reg16::BC),
             0x0C => self.inc_r8(Reg8::C),
             0x0D => self.dec_r8(Reg8::C),
             0x0E => self.ld_r8_n8(bus, Reg8::C),
             0x11 => self.ld_r16_n16(bus, Reg16::DE), // LD DE, n16
+            0x13 => self.inc_r16(Reg16::DE),
             0x14 => self.inc_r8(Reg8::D),
             0x15 => self.dec_r8(Reg8::D),
             0x16 => self.ld_r8_n8(bus, Reg8::D),
+            0x1B => self.dec_r16(Reg16::DE),
             0x1C => self.inc_r8(Reg8::E),
             0x1D => self.dec_r8(Reg8::E),
             0x1E => self.ld_r8_n8(bus, Reg8::E),
             0x21 => self.ld_r16_n16(bus, Reg16::HL), // LD HL, n16
+            0x23 => self.inc_r16(Reg16::HL),
             0x24 => self.inc_r8(Reg8::H),
             0x25 => self.dec_r8(Reg8::H),
             0x26 => self.ld_r8_n8(bus, Reg8::H),
+            0x2B => self.dec_r16(Reg16::HL),
             0x2C => self.inc_r8(Reg8::L),
             0x2D => self.dec_r8(Reg8::L),
             0x2E => self.ld_r8_n8(bus, Reg8::L),
             0x31 => self.ld_r16_n16(bus, Reg16::SP), // LD SP, n16
+            0x33 => self.inc_r16(Reg16::SP),
             0x34 => self.inc_hl(bus),
             0x35 => self.dec_hl(bus),
             0x36 => self.ld_hl_n8(bus),
+            0x3B => self.dec_r16(Reg16::SP),
             0x3C => self.inc_r8(Reg8::A),
             0x3D => self.dec_r8(Reg8::A),
             0x3E => self.ld_r8_n8(bus, Reg8::A),
+            // LD r8/hl r8/hl
             0x40..=0x7F => {
                 let src = opcode & 0b0000_0111;
                 let dst = (opcode >> 3) & 0b0000_0111;
                 if src == 6 && dst == 6 {
-                    panic!("not impl")
+                    panic!("not impl");
                 } else if src == 6 {
                     self.ld_r8_hl(bus, Reg8::from_id(dst))
                 } else if dst == 6 {
@@ -77,6 +86,15 @@ impl Cpu {
                     let dst = Reg8::from_id(dst);
                     self.ld_r8_r8(dst, src)
                 }
+            }
+            // ADD A
+            0x80..=0x87 => {
+                let id = opcode & 0b0000_0111;
+                if id == 6 {
+                    panic!("not impl");
+                }
+                let id = Reg8::from_id(id);
+                self.add_a_r8(id)
             }
             _ => panic!("not impl"),
         }
