@@ -91,11 +91,23 @@ impl Cpu {
             0x80..=0x87 => {
                 let id = opcode & 0b0000_0111;
                 if id == 6 {
-                    panic!("not impl");
+                    self.add_a_hl(bus)
+                } else {
+                    let id = Reg8::from_id(id);
+                    self.add_a_r8(id)
                 }
-                let id = Reg8::from_id(id);
-                self.add_a_r8(id)
             }
+            0x88..=0x8F => {
+                let id = opcode & 0b0000_0111;
+                if id == 6 {
+                    self.adc_a_hl(bus)
+                } else {
+                    let id = Reg8::from_id(id);
+                    self.adc_a_r8(id)
+                }
+            }
+            0xC6 => self.add_a_n8(bus),
+            0xCE => self.adc_a_n8(bus),
             _ => panic!("not impl"),
         }
     }

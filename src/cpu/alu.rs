@@ -3,7 +3,7 @@ use crate::bus::Bus;
 use crate::registers::{Flag, Reg8, Reg16};
 
 impl Cpu {
-    fn inc(&mut self, value: u8) -> u8 {
+    pub(super) fn inc(&mut self, value: u8) -> u8 {
         let hc = (value & 0b0000_1111) == 0b0000_1111;
         let result = value.wrapping_add(1);
         // handle Z (zero)
@@ -33,7 +33,7 @@ impl Cpu {
         bus.write(addr, value);
         12
     }
-    fn dec(&mut self, value: u8) -> u8 {
+    pub(super) fn dec(&mut self, value: u8) -> u8 {
         let hc = (value & 0b0000_1111) == 0;
         let result = value.wrapping_sub(1);
         self.registers.set_flag(Flag::Z, result == 0);
@@ -48,7 +48,7 @@ impl Cpu {
         4
     }
     pub(super) fn dec_r16(&mut self, reg: Reg16) -> u8 {
-        let value = self.registers.get(reg);
+        let value = self.registers.get16(reg);
         let result = value.wrapping_sub(1);
         self.registers.set16(reg, result);
         8
@@ -60,7 +60,7 @@ impl Cpu {
         bus.write(addr, value);
         12
     }
-    fn add(&mut self, lhs: u8, rhs: u8) -> u8 {
+    pub(super) fn add(&mut self, lhs: u8, rhs: u8) -> u8 {
         let low_lhs = lhs & 0x0F;
         let low_rhs = rhs & 0x0F;
 
@@ -73,11 +73,76 @@ impl Cpu {
         self.registers.set_flag(Flag::C, carry);
         result
     }
+    fn adc(&mut self, lhs: u8, rhs: u8) -> u8 {
+        let carry = self.registers.get_flag(Flag::C) as u8;
+        let low_lhs = lhs & 0x0F;
+        let low_rhs = rhs & 0x0F;
+        let sum = low_lhs + low_rhs + carry;
+        let hc = sum > 0x0F;
+
+        // fit possible overflow in u16 to detect carry
+        let total = lhs as u16 + rhs as u16 + carry as u16;
+        let carry_out = total > 0xFF;
+
+        let result = total as u8;
+        self.registers.set_flag(Flag::Z, result == 0);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, hc);
+        self.registers.set_flag(Flag::C, carry_out);
+        result
+    }
+    pub(super) fn adc_a_r8(&mut self, reg: Reg8) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.registers.get(reg);
+        let result = self.adc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        4
+    }
+    pub(super) fn adc_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        let result = self.adc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn adc_a_n8(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.fetch(bus);
+        let result = self.adc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
     pub(super) fn add_a_r8(&mut self, reg: Reg8) -> u8 {
         let lhs = self.registers.get(Reg8::A);
         let rhs = self.registers.get(reg);
         let result = self.add(lhs, rhs);
         self.registers.set(Reg8::A, result);
         4
+    }
+    pub(super) fn add_a_n8(&mut self, bus: &Bus) -> u8 {
+        let value = self.fetch(bus);
+        let lhs = self.registers.get(Reg8::A);
+        let result = self.add(lhs, value);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn add_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        let result = self.add(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn sub(&mut self, lhs: u8, rhs: u8) -> u8 {
+        let low_lhs = lhs & 0x0F;
+        let low_rhs = rhs & 0x0F;
+
+        let hc = low_lhs < low_rhs;
+        let (result, carry) = lhs.overflowing_sub(rhs);
+        self.registers.set_flag(Flag::Z, result == 0);
+        self.registers.set_flag(Flag::N, true);
+        self.registers.set_flag(Flag::H, hc);
+        self.registers.set_flag(Flag::C, carry);
+        result
     }
 }
