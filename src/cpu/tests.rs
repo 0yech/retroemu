@@ -269,3 +269,28 @@ fn test_xor() {
     assert_eq!(reg.get_pc(), 3);
     dbg!(reg);
 }
+
+#[test]
+fn test_or() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x3E); // LD A, 0xAA
+    bus.write(0x0001, 0xAA);
+    bus.write(0x0002, 0xF6); // OR A, 0x55
+    bus.write(0x0003, 0x55);
+
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get(Reg8::A), 0xFF);
+    assert_eq!(reg.get_flag(Flag::Z), false);
+    assert_eq!(reg.get_flag(Flag::N), false);
+    assert_eq!(reg.get_flag(Flag::H), false);
+    assert_eq!(reg.get_flag(Flag::C), false);
+
+    assert_eq!(reg.get_pc(), 4);
+    dbg!(reg);
+}

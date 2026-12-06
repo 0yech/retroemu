@@ -147,12 +147,23 @@ impl Cpu {
                     self.xor_a_r8(id)
                 }
             }
+            // OR
+            0xB0..=0xB7 => {
+                let id = opcode & 0b0000_0111;
+                if id == 6 {
+                    self.or_a_hl(bus)
+                } else {
+                    let id = Reg8::from_id(id);
+                    self.or_a_r8(id)
+                }
+            }
             0xC6 => self.add_a_n8(bus),
             0xCE => self.adc_a_n8(bus),
             0xD6 => self.sub_a_n8(bus),
             0xDE => self.sbc_a_n8(bus),
             0xE6 => self.and_a_n8(bus),
             0xEE => self.xor_a_n8(bus),
+            0xF6 => self.or_a_n8(bus),
             _ => panic!("not impl"),
         }
     }
