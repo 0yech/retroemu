@@ -289,4 +289,25 @@ impl Cpu {
         self.registers.set(Reg8::A, result);
         8
     }
+    fn cp(&mut self, lhs: u8, rhs: u8) {
+        self.sub(lhs, rhs);
+    }
+    pub(super) fn cp_a_r8(&mut self, reg: Reg8) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.registers.get(reg);
+        self.cp(lhs, rhs);
+        4
+    }
+    pub(super) fn cp_a_n8(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.fetch(bus);
+        self.cp(lhs, rhs);
+        8
+    }
+    pub(super) fn cp_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        self.cp(lhs, rhs);
+        8
+    }
 }
