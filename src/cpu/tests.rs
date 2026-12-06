@@ -170,3 +170,53 @@ fn test_adc() {
     assert_eq!(reg.get_pc(), 6);
     dbg!(reg);
 }
+
+#[test]
+fn test_sub() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x3E); // LD A, n8
+    bus.write(0x0001, 0x10); // value 16
+    bus.write(0x0002, 0xD6); // SUB A, n8
+    bus.write(0x0003, 0x01); // value 1
+
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get(Reg8::A), 0x0F);
+    assert_eq!(reg.get_flag(Flag::Z), false);
+    assert_eq!(reg.get_flag(Flag::N), true);
+    assert_eq!(reg.get_flag(Flag::H), true);
+    assert_eq!(reg.get_flag(Flag::C), false);
+}
+
+#[test]
+fn test_sbc() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x3E); // LD A, 0x00
+    bus.write(0x0001, 0x00);
+    bus.write(0x0002, 0xD6); // SUB A, 0x01
+    bus.write(0x0003, 0x01);
+    bus.write(0x0004, 0xDE); // SBC A, 0x0F
+    bus.write(0x0005, 0x0F);
+
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get(Reg8::A), 0xEF);
+    assert_eq!(reg.get_flag(Flag::Z), false);
+    assert_eq!(reg.get_flag(Flag::N), true);
+    assert_eq!(reg.get_flag(Flag::H), true);
+    assert_eq!(reg.get_flag(Flag::C), false);
+
+    assert_eq!(reg.get_pc(), 6);
+    dbg!(reg);
+}

@@ -133,7 +133,7 @@ impl Cpu {
         self.registers.set(Reg8::A, result);
         8
     }
-    pub(super) fn sub(&mut self, lhs: u8, rhs: u8) -> u8 {
+    fn sub(&mut self, lhs: u8, rhs: u8) -> u8 {
         let low_lhs = lhs & 0x0F;
         let low_rhs = rhs & 0x0F;
 
@@ -144,5 +144,62 @@ impl Cpu {
         self.registers.set_flag(Flag::H, hc);
         self.registers.set_flag(Flag::C, carry);
         result
+    }
+    pub(super) fn sub_a_r8(&mut self, reg: Reg8) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.registers.get(reg);
+        let result = self.sub(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        4
+    }
+    pub(super) fn sub_a_n8(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.fetch(bus);
+        let result = self.sub(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn sub_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        let result = self.sub(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    fn sbc(&mut self, lhs: u8, rhs: u8) -> u8 {
+        let carry = self.registers.get_flag(Flag::C) as u8;
+        let low_lhs = lhs & 0x0F;
+        let low_rhs = rhs & 0x0F;
+        let hc = low_lhs < (low_rhs + carry);
+        let total = lhs as i16 - rhs as i16 - carry as i16;
+        let carry_out = total < 0;
+        let result = total as u8;
+
+        self.registers.set_flag(Flag::Z, result == 0);
+        self.registers.set_flag(Flag::N, true);
+        self.registers.set_flag(Flag::H, hc);
+        self.registers.set_flag(Flag::C, carry_out);
+        result
+    }
+    pub(super) fn sbc_a_r8(&mut self, reg: Reg8) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.registers.get(reg);
+        let result = self.sbc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        4
+    }
+    pub(super) fn sbc_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        let result = self.sbc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn sbc_a_n8(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.fetch(bus);
+        let result = self.sbc(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
     }
 }

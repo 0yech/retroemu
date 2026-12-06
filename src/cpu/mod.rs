@@ -97,6 +97,7 @@ impl Cpu {
                     self.add_a_r8(id)
                 }
             }
+            // ADD CARRY
             0x88..=0x8F => {
                 let id = opcode & 0b0000_0111;
                 if id == 6 {
@@ -106,8 +107,30 @@ impl Cpu {
                     self.adc_a_r8(id)
                 }
             }
+            // SUB
+            0x90..=0x97 => {
+                let id = opcode & 0b0000_0111;
+                if id == 6 {
+                    self.sub_a_hl(bus)
+                } else {
+                    let id = Reg8::from_id(id);
+                    self.sub_a_r8(id)
+                }
+            }
+            // SUB CARRY
+            0x98..=0x9F => {
+                let id = opcode & 0b0000_0111;
+                if id == 6 {
+                    self.sbc_a_hl(bus)
+                } else {
+                    let id = Reg8::from_id(id);
+                    self.sbc_a_r8(id)
+                }
+            }
             0xC6 => self.add_a_n8(bus),
             0xCE => self.adc_a_n8(bus),
+            0xD6 => self.sub_a_n8(bus),
+            0xDE => self.sbc_a_n8(bus),
             _ => panic!("not impl"),
         }
     }
