@@ -202,4 +202,33 @@ impl Cpu {
         self.registers.set(Reg8::A, result);
         8
     }
+    fn and(&mut self, lhs: u8, rhs: u8) -> u8 {
+        let result = lhs & rhs;
+        self.registers.set_flag(Flag::Z, result == 0);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, true);
+        self.registers.set_flag(Flag::C, false);
+        result
+    }
+    pub(super) fn and_a_r8(&mut self, reg: Reg8) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.registers.get(reg);
+        let result = self.and(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        4
+    }
+    pub(super) fn and_a_hl(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = bus.read(self.registers.get16(Reg16::HL));
+        let result = self.and(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
+    pub(super) fn and_a_n8(&mut self, bus: &Bus) -> u8 {
+        let lhs = self.registers.get(Reg8::A);
+        let rhs = self.fetch(bus);
+        let result = self.and(lhs, rhs);
+        self.registers.set(Reg8::A, result);
+        8
+    }
 }
