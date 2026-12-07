@@ -319,3 +319,57 @@ fn test_cp() {
     assert_eq!(reg.get_pc(), 4);
     dbg!(reg);
 }
+
+#[test]
+fn test_add_hl_r16() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x21); // LD HL, 0xFFFF
+    bus.write(0x0001, 0xFF);
+    bus.write(0x0002, 0xFF);
+    bus.write(0x0003, 0x01); // LD BC, 0x0001
+    bus.write(0x0004, 0x01);
+    bus.write(0x0005, 0x00);
+    bus.write(0x0006, 0x09); // ADD HL, BC
+
+    assert_eq!(cpu.step(&mut bus), 12);
+    assert_eq!(cpu.step(&mut bus), 12);
+    assert_eq!(cpu.step(&mut bus), 8);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get16(Reg16::HL), 0x0000);
+    assert_eq!(reg.get_flag(Flag::N), false);
+    assert_eq!(reg.get_flag(Flag::H), true);
+    assert_eq!(reg.get_flag(Flag::C), true);
+
+    assert_eq!(reg.get_pc(), 7);
+    dbg!(reg);
+}
+
+#[test]
+fn test_add_sp() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x31); // LD SP, 0x0001
+    bus.write(0x0001, 0x01);
+    bus.write(0x0002, 0x00);
+    bus.write(0x0003, 0xE8); // ADD SP, -1
+    bus.write(0x0004, 0xFF);
+
+    assert_eq!(cpu.step(&mut bus), 12);
+    assert_eq!(cpu.step(&mut bus), 16);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get16(Reg16::SP), 0x0000);
+    assert_eq!(reg.get_flag(Flag::Z), false);
+    assert_eq!(reg.get_flag(Flag::N), false);
+    assert_eq!(reg.get_flag(Flag::H), true);
+    assert_eq!(reg.get_flag(Flag::C), true);
+
+    assert_eq!(reg.get_pc(), 5);
+    dbg!(reg);    
+}

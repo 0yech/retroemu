@@ -310,4 +310,33 @@ impl Cpu {
         self.cp(lhs, rhs);
         8
     }
+    pub(super) fn add_hl_r16(&mut self, reg: Reg16) -> u8 {
+        let lhs = self.registers.get16(Reg16::HL);
+        let rhs = self.registers.get16(reg);
+        let low_lhs = lhs & 0x0FFF;
+        let low_rhs = rhs & 0x0FFF;
+        let sum = low_lhs + low_rhs;
+        let hc = sum > 0x0FFF;
+
+        let (total, carry) = lhs.overflowing_add(rhs);
+        // Keeps previous instruction Z flag
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, hc);
+        self.registers.set_flag(Flag::C, carry);
+        self.registers.set16(Reg16::HL, total);
+        8
+    }
+    pub(super) fn add_sp_e8(&mut self, bus: &Bus) -> u8 {
+        let sp = self.registers.get16(Reg16::SP);
+        let value = self.fetch(bus);
+        let hc = (sp & 0x0F) + (value as u16 & 0x0F) > 0x0F;
+        let carry = (sp & 0xFF) + value as u16 > 0xFF;
+        let result = sp.wrapping_add_signed(value as i8 as i16);
+        self.registers.set_flag(Flag::Z, false);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, hc);
+        self.registers.set_flag(Flag::C, carry);
+        self.registers.set16(Reg16::SP, result);
+        16
+    }
 }
