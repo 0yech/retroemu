@@ -179,6 +179,7 @@ impl Cpu {
             0xE8 => self.add_sp_e8(bus),
             0xEE => self.xor_a_n8(bus),
             0xF6 => self.or_a_n8(bus),
+            0xF8 => self.ld_hl_sp_e8(bus),
             0xFE => self.cp_a_n8(bus),
             _ => panic!("not impl"),
         }

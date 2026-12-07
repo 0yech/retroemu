@@ -326,9 +326,7 @@ impl Cpu {
         self.registers.set16(Reg16::HL, total);
         8
     }
-    pub(super) fn add_sp_e8(&mut self, bus: &Bus) -> u8 {
-        let sp = self.registers.get16(Reg16::SP);
-        let value = self.fetch(bus);
+    fn add_signed(&mut self, sp: u16, value: u8) -> u16 {
         let hc = (sp & 0x0F) + (value as u16 & 0x0F) > 0x0F;
         let carry = (sp & 0xFF) + value as u16 > 0xFF;
         let result = sp.wrapping_add_signed(value as i8 as i16);
@@ -336,7 +334,20 @@ impl Cpu {
         self.registers.set_flag(Flag::N, false);
         self.registers.set_flag(Flag::H, hc);
         self.registers.set_flag(Flag::C, carry);
+        result
+    }
+    pub(super) fn add_sp_e8(&mut self, bus: &Bus) -> u8 {
+        let sp = self.registers.get16(Reg16::SP);
+        let value = self.fetch(bus);
+        let result = self.add_signed(sp, value);
         self.registers.set16(Reg16::SP, result);
         16
+    }
+    pub(super) fn ld_hl_sp_e8(&mut self, bus: &Bus) -> u8 {
+        let sp = self.registers.get16(Reg16::SP);
+        let value = self.fetch(bus);
+        let result = self.add_signed(sp, value);
+        self.registers.set16(Reg16::HL, result);
+        12
     }
 }

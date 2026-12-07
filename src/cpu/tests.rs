@@ -373,3 +373,30 @@ fn test_add_sp() {
     assert_eq!(reg.get_pc(), 5);
     dbg!(reg);    
 }
+
+#[test]
+fn test_ld_hl_sp_e8() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x31); // LD SP, 0x0001
+    bus.write(0x0001, 0x01);
+    bus.write(0x0002, 0x00);
+    bus.write(0x0003, 0xF8); // LD HL, SP -1
+    bus.write(0x0004, 0xFF);
+
+    assert_eq!(cpu.step(&mut bus), 12);
+    assert_eq!(cpu.step(&mut bus), 12);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get16(Reg16::HL), 0x0000);
+    assert_eq!(reg.get16(Reg16::SP), 0x0001);
+    assert_eq!(reg.get_flag(Flag::Z), false);
+    assert_eq!(reg.get_flag(Flag::N), false);
+    assert_eq!(reg.get_flag(Flag::H), true);
+    assert_eq!(reg.get_flag(Flag::C), true);
+
+    assert_eq!(reg.get_pc(), 5);
+    dbg!(reg);
+}
