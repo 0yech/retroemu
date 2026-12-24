@@ -350,4 +350,31 @@ impl Cpu {
         self.registers.set16(Reg16::HL, result);
         12
     }
+    // Decimal adjust accumulator
+    pub(super) fn daa(&mut self) -> u8 {
+        let a = self.registers.get(Reg8::A);
+        let n = self.registers.get_flag(Flag::N);
+        let hc = self.registers.get_flag(Flag::H);
+        let carry = self.registers.get_flag(Flag::C);
+
+        let mut correction = 0u8;
+
+        if carry || (!n && a > 0x99) {
+            correction += 0x60;
+            self.registers.set_flag(Flag::C, true);
+        }
+
+        if hc || (!n && (a & 0x0F) > 0x09) {
+            correction += 0x06;
+        }
+
+        let result = if n {
+            a.wrapping_sub(correction)
+        } else {
+            a.wrapping_add(correction)
+        };
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set(Reg8::A, result);
+        4
+    }
 }
