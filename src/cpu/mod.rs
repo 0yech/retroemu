@@ -60,11 +60,13 @@ impl Cpu {
             0x24 => self.inc_r8(Reg8::H),
             0x25 => self.dec_r8(Reg8::H),
             0x26 => self.ld_r8_n8(bus, Reg8::H),
+            0x27 => self.daa(),
             0x29 => self.add_hl_r16(Reg16::HL),
             0x2B => self.dec_r16(Reg16::HL),
             0x2C => self.inc_r8(Reg8::L),
             0x2D => self.dec_r8(Reg8::L),
             0x2E => self.ld_r8_n8(bus, Reg8::L),
+            0x2F => self.cpl(),
             0x31 => self.ld_r16_n16(bus, Reg16::SP), // LD SP, n16
             0x33 => self.inc_r16(Reg16::SP),
             0x34 => self.inc_hl(bus),

@@ -375,6 +375,15 @@ impl Cpu {
         };
         self.registers.set_flag(Flag::H, false);
         self.registers.set(Reg8::A, result);
+        self.registers.set_flag(Flag::Z, result == 0);
+        4
+    }
+    // Complement Accumulator
+    pub(super) fn cpl(&mut self) -> u8 {
+        let a = self.registers.get(Reg8::A);
+        self.registers.set(Reg8::A, !a);
+        self.registers.set_flag(Flag::N, true);
+        self.registers.set_flag(Flag::H, true);
         4
     }
 }
