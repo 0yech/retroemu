@@ -57,6 +57,7 @@ impl Cpu {
             0x1C => self.inc_r8(Reg8::E),
             0x1D => self.dec_r8(Reg8::E),
             0x1E => self.ld_r8_n8(bus, Reg8::E),
+            0x1F => self.rra(),
             0x21 => self.ld_r16_n16(bus, Reg16::HL), // LD HL, n16
             0x23 => self.inc_r16(Reg16::HL),
             0x24 => self.inc_r8(Reg8::H),

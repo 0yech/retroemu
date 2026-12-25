@@ -472,3 +472,25 @@ fn test_rlca() {
     assert_eq!(reg.get_pc(), 3);
     dbg!(reg);
 }
+
+#[test]
+fn test_rra() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x3E); // LD A, 0x01
+    bus.write(0x0001, 0x01);
+    bus.write(0x0002, 0x37); // SCF
+    bus.write(0x0003, 0x1F); // RRA
+
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 4);
+    assert_eq!(cpu.step(&mut bus), 4);
+
+    let reg = cpu.get_registers();
+
+    assert_eq!(reg.get_flag(Flag::C), true);
+    assert_eq!(reg.get(Reg8::A), 0x81);
+    assert_eq!(reg.get_pc(), 4);
+    dbg!(reg);
+}

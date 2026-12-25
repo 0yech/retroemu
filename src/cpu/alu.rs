@@ -430,7 +430,20 @@ impl Cpu {
         let carry_in = self.registers.get_flag(Flag::C) as u8;
         let carry_out = (a & 0b1000_0000) != 0;
         a = a << 1;
-        a|= carry_in;
+        a |= carry_in;
+        self.registers.set_flag(Flag::Z, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::C, carry_out);
+        self.registers.set(Reg8::A, a);
+        4
+    }
+    pub(super) fn rra(&mut self) -> u8 {
+        let mut a = self.registers.get(Reg8::A);
+        let carry_in = self.registers.get_flag(Flag::C) as u8;
+        let carry_out = (a & 0b0000_0001) != 0;
+        a >> 1;
+        a |= carry_in << 7;
         self.registers.set_flag(Flag::Z, false);
         self.registers.set_flag(Flag::H, false);
         self.registers.set_flag(Flag::N, false);
