@@ -386,4 +386,56 @@ impl Cpu {
         self.registers.set_flag(Flag::H, true);
         4
     }
+    // Set Carry flag
+    pub(super) fn scf(&mut self) -> u8 {
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::C, true);
+        4
+    }
+    // Complement Carry flag
+    pub(super) fn ccf(&mut self) -> u8 {
+        let carry = self.registers.get_flag(Flag::C);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::C, !carry);
+        4
+    }
+    // Rotate left circular accumulator
+    pub(super) fn rlca(&mut self) -> u8 {
+        let mut a = self.registers.get(Reg8::A);
+        let carry = (a & 0b1000_0000) != 0;
+        a = a.rotate_left(1);
+        self.registers.set_flag(Flag::Z, false);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::C, carry);
+        self.registers.set(Reg8::A, a);
+        4
+    }
+    // Rotate right circular accumulator
+    pub(super) fn rrca(&mut self) -> u8 {
+        let mut a = self.registers.get(Reg8::A);
+        let carry = (a & 0b0000_0001) != 0;
+        a = a.rotate_right(1);
+        self.registers.set_flag(Flag::Z, false);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::C, carry);
+        self.registers.set(Reg8::A, a);
+        4
+    }
+    pub(super) fn rla(&mut self) -> u8 {
+        let mut a = self.registers.get(Reg8::A);
+        let carry_in = self.registers.get_flag(Flag::C) as u8;
+        let carry_out = (a & 0b1000_0000) != 0;
+        a = a << 1;
+        a|= carry_in;
+        self.registers.set_flag(Flag::Z, false);
+        self.registers.set_flag(Flag::H, false);
+        self.registers.set_flag(Flag::N, false);
+        self.registers.set_flag(Flag::C, carry_out);
+        self.registers.set(Reg8::A, a);
+        4
+    }
 }

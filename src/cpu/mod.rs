@@ -40,10 +40,12 @@ impl Cpu {
             0x04 => self.inc_r8(Reg8::B),
             0x05 => self.dec_r8(Reg8::B),
             0x06 => self.ld_r8_n8(bus, Reg8::B),
+            0x07 => self.rlca(),
             0x0B => self.dec_r16(Reg16::BC),
             0x0C => self.inc_r8(Reg8::C),
             0x0D => self.dec_r8(Reg8::C),
             0x0E => self.ld_r8_n8(bus, Reg8::C),
+            0x0F => self.rrca(),
             0x09 => self.add_hl_r16(Reg16::BC),
             0x11 => self.ld_r16_n16(bus, Reg16::DE), // LD DE, n16
             0x13 => self.inc_r16(Reg16::DE),
@@ -72,11 +74,13 @@ impl Cpu {
             0x34 => self.inc_hl(bus),
             0x35 => self.dec_hl(bus),
             0x36 => self.ld_hl_n8(bus),
+            0x37 => self.scf(),
             0x39 => self.add_hl_r16(Reg16::SP),
             0x3B => self.dec_r16(Reg16::SP),
             0x3C => self.inc_r8(Reg8::A),
             0x3D => self.dec_r8(Reg8::A),
             0x3E => self.ld_r8_n8(bus, Reg8::A),
+            0x3F => self.ccf(),
             // LD r8/hl r8/hl
             0x40..=0x7F => {
                 let src = opcode & 0b0000_0111;
