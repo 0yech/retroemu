@@ -451,4 +451,16 @@ impl Cpu {
         self.registers.set(Reg8::A, a);
         4
     }
+    pub(super) fn ld_r16mem_a(&mut self, bus: &mut Bus, reg: Reg16) -> u8 {
+        let a = self.registers.get(Reg8::A);
+        let addr = self.registers.get16(reg);
+        bus.write(addr, a);
+        8
+    }
+    pub(super) fn ld_a_r16mem(&mut self, bus: &Bus, reg: Reg16) -> u8 {
+        let addr = self.registers.get16(reg);
+        let value = bus.read(addr);
+        self.registers.set(Reg8::A, value);
+        8
+    }
 }
