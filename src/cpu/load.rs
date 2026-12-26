@@ -35,4 +35,37 @@ impl Cpu {
         bus.write(addr, value);
         12
     }
+    pub(super) fn ld_r16mem_a(&mut self, bus: &mut Bus, reg: Reg16) -> u8 {
+        let a = self.registers.get(Reg8::A);
+        let addr = self.registers.get16(reg);
+        bus.write(addr, a);
+        8
+    }
+    pub(super) fn ld_a_r16mem(&mut self, bus: &Bus, reg: Reg16) -> u8 {
+        let addr = self.registers.get16(reg);
+        let value = bus.read(addr);
+        self.registers.set(Reg8::A, value);
+        8
+    }
+    // Load/Write HL ptr's value into A then inc/dec
+    pub(super) fn ld_hli_a(&mut self, bus: &mut Bus) -> u8 {
+        self.ld_r16mem_a(bus, Reg16::HL);
+        self.inc_r16(Reg16::HL);
+        8
+    }
+    pub(super) fn ld_hld_a(&mut self, bus: &mut Bus) -> u8 {
+        self.ld_r16mem_a(bus, Reg16::HL);
+        self.dec_r16(Reg16::HL);
+        8
+    }
+    pub(super) fn ld_a_hli(&mut self, bus: &mut Bus) -> u8 {
+        self.ld_a_r16mem(bus, Reg16::HL);
+        self.inc_r16(Reg16::HL);
+        8
+    }
+    pub(super) fn ld_a_hld(&mut self, bus: &mut Bus) -> u8 {
+        self.ld_a_r16mem(bus, Reg16::HL);
+        self.dec_r16(Reg16::HL);
+        8
+    }
 }

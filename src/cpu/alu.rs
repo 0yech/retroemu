@@ -442,7 +442,7 @@ impl Cpu {
         let mut a = self.registers.get(Reg8::A);
         let carry_in = self.registers.get_flag(Flag::C) as u8;
         let carry_out = (a & 0b0000_0001) != 0;
-        a >> 1;
+        a = a >> 1;
         a |= carry_in << 7;
         self.registers.set_flag(Flag::Z, false);
         self.registers.set_flag(Flag::H, false);
@@ -450,17 +450,5 @@ impl Cpu {
         self.registers.set_flag(Flag::C, carry_out);
         self.registers.set(Reg8::A, a);
         4
-    }
-    pub(super) fn ld_r16mem_a(&mut self, bus: &mut Bus, reg: Reg16) -> u8 {
-        let a = self.registers.get(Reg8::A);
-        let addr = self.registers.get16(reg);
-        bus.write(addr, a);
-        8
-    }
-    pub(super) fn ld_a_r16mem(&mut self, bus: &Bus, reg: Reg16) -> u8 {
-        let addr = self.registers.get16(reg);
-        let value = bus.read(addr);
-        self.registers.set(Reg8::A, value);
-        8
     }
 }

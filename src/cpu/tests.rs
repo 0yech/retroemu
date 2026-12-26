@@ -490,7 +490,41 @@ fn test_rra() {
     let reg = cpu.get_registers();
 
     assert_eq!(reg.get_flag(Flag::C), true);
-    assert_eq!(reg.get(Reg8::A), 0x81);
+    assert_eq!(reg.get(Reg8::A), 0x80);
     assert_eq!(reg.get_pc(), 4);
+    dbg!(reg);
+}
+
+#[test]
+fn ld_hl_inc_dec_a_test() {
+    let mut cpu = Cpu::new();
+    let mut bus = Bus::new();
+
+    bus.write(0x0000, 0x21); // LD HL, 0xC000
+    bus.write(0x0001, 0x00);
+    bus.write(0x0002, 0xC0);
+    bus.write(0x0003, 0x3E); // LD A, 0x42
+    bus.write(0x0004, 0x42);
+    bus.write(0x0005, 0x22); // LD (HL+), A - Write A to HL's address, then inc ptr
+    bus.write(0x0006, 0x3E); // LD A, 0xAB
+    bus.write(0x0007, 0xAB);
+    bus.write(0x0008, 0x32); // LD (HL-), A - Write A to HL's addr, then dec
+    bus.write(0x0009, 0x2A); // LD A, (HL+) - Load ptr's value, then inc/dec
+    bus.write(0x000A, 0x3A); // LD A, (HL-)
+
+    assert_eq!(cpu.step(&mut bus), 12);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+    assert_eq!(cpu.step(&mut bus), 8);
+
+    let reg = cpu.get_registers();
+    // 0xC000 0x42
+    // 0xC001 0xAB
+    assert_eq!(reg.get(Reg8::A), 0xAB);
+    assert_eq!(reg.get16(Reg16::HL), 0xC000);
+    assert_eq!(reg.get_pc(), 11);
     dbg!(reg);
 }
